@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import random
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -47,7 +48,9 @@ def fuzz(n: int = 400, seed: int = 1234) -> list[str]:
                 chars.append(rng.choice(_EXTRA))
             else:
                 cp = rng.randint(0x80, 0x2FFFF)
-                if 0xD800 <= cp <= 0xDFFF:
+                # Numerics (and codepoints this Python doesn't know yet, which may be new digits) are
+                # classified by rustc's Unicode tables here and by the wheel's in `tokenizers`: they differ.
+                if 0xD800 <= cp <= 0xDFFF or unicodedata.category(chr(cp)) in {"Cn", "Nd", "Nl", "No"}:
                     cp = 0x41
                 chars.append(chr(cp))
         if i % 17 == 0:
